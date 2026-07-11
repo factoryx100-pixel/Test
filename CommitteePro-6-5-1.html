@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#6366f1"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="CommitteePro"/>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%236366f1'/><text y='125' x='20' font-size='110' fill='white'>₹</text></svg>"/>
+
+<title>CommitteePro</title>
+<link rel="manifest" id="pwa-manifest"/>
+<script>
+// Inline PWA manifest
+const manifest={
+  name:"CommitteePro",short_name:"CommitteePro",
+  description:"Har Paise Ka Hisaab — Safe & Clear",
+  start_url:".",display:"standalone",
+  background_color:"#EEF2FF",theme_color:"#6366f1",
+  icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%236366f1'/><text y='130' x='30' font-size='120' fill='white'>₹</text></svg>",sizes:"192x192",type:"image/svg+xml"},{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%236366f1'/><text y='370' x='60' font-size='330' fill='white'>₹</text></svg>",sizes:"512x512",type:"image/svg+xml"}]
+};
+const blob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+document.getElementById("pwa-manifest").href=URL.createObjectURL(blob);
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"/>
+<style>
+*{font-family:'Outfit',sans-serif;box-sizing:border-box;margin:0;padding:0;}
+.fn{font-variant-numeric:tabular-nums;}
+body{background:#EEF2FF;min-height:100vh;}
+input,select,button{outline:none;}
+.inp{width:100%;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:14px;color:#111827;background:white;}
+.inp:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1);}
+.pin-inp{width:100%;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:14px;color:#111827;background:white;letter-spacing:8px;font-weight:300;}
+.pin-inp:focus{border-color:#6366f1;}
+.btn-p{width:100%;background:#6366f1;color:white;font-weight:600;font-size:14px;border-radius:12px;padding:11px;border:none;cursor:pointer;}
+.btn-p:active{background:#4f52d4;}
+.btn-r{width:100%;background:#ef4444;color:white;font-weight:600;font-size:14px;border-radius:12px;padding:11px;border:none;cursor:pointer;}
+.card{background:white;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #f3f4f6;}
+.pill{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:500;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useMemo,useEffect,useRef}=React;
+const fmt=n=>new Intl.NumberFormat("en-IN",{maximumFractionDigits:0}).format(n||0);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const SK="cmtpro_ls_v1";
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+const DC=[
+  {id:"c1",name:"Committee 1",month:"January",lastDate:"13/05",startDate:"01/01/26"},
+  {id:"c2",name:"Committee 2",month:"March",lastDate:"14",startDate:"08/03/26"},
+  {id:"c3",name:"Committee 3",month:"December",lastDate:"23",startDate:"10/12/25"},
+  {id:"c4",name:"Committee 4",month:"June",lastDate:"18/06",startDate:"12/06/26"},
+  {id:"c5",name:"Committee 5",month:"November",lastDate:"20",startDate:"15/11/25"},
+  {id:"c6",name:"Committee 6",month:"February",lastDate:"25",startDate:"18/02/26"},
+];
+const DM=[
+  {id:"m1",name:"Rohit"},{id:"m2",name:"Guddu Mishra"},{id:"m3",name:"Ruby Khel"},
+  {id:"m4",name:"Mithun G-08"},{id:"m5",name:"Rakesh Mama"},{id:"m6",name:"Raju Lichhariya"},
+  {id:"m7",name:"Shri Ram G-11"},{id:"m8",name:"Gaurav Yadav"},{id:"m9",name:"Neetu G-8"},
+  {id:"m10",name:"Soni Bhabhi"},{id:"m11",name:"Preeti Gali"},{id:"m12",name:"Naveen G-2"},
+  {id:"m13",name:"Sumit Thikedar"},{id:"m14",name:"Birjun Jha G-7"},{id:"m15",name:"Guriya (Naveen)"},
+  {id:"m16",name:"Mithun G-6"},{id:"m17",name:"Monu (Dhumo)"},{id:"m18",name:"Ravi Soni"},
+  {id:"m19",name:"Rekha G-12"},{id:"m20",name:"Sankar G-17"},{id:"m21",name:"Nunu Mishra"},
+  {id:"m22",name:"Anil Sharma G-12"},{id:"m23",name:"Chiranjeev Thakur"},{id:"m24",name:"Vinod (Khet)"},
+  {id:"m25",name:"Shanku Panwar"},{id:"m26",name:"Chandan Jha G-14"},{id:"m27",name:"Amit G-13"},
+  {id:"m28",name:"Heralal Khel"},{id:"m29",name:"Surj Jha G-19"},{id:"m30",name:"Ravi Shanker G-19"},
+  {id:"m31",name:"Vijay Parshad"},{id:"m32",name:"Bimlesh Yadav"},{id:"m33",name:"Swati Mishra"},
+  {id:"m34",name:"Sunil Mishra"},{id:"m35",name:"Khushboo G-12"},{id:"m36",name:"Lokesh Jha"},
+  {id:"m37",name:"Deepak G-19"},{id:"m38",name:"Mamta Anti-1"},{id:"m39",name:"Mamta Anti-2"},
+  {id:"m40",name:"Gopal Pandit"},{id:"m41",name:"Ranjeet G-12"},{id:"m42",name:"Soni G-06"},
+  {id:"m43",name:"Shri Ram G-13"},{id:"m44",name:"Ravi Shanker G-16"},{id:"m45",name:"Vinod Khel"},
+  {id:"m46",name:"Vijay (Sumit G-14)"},
+];
+const EE=(id,cid,mid,a,r,l="")=>({id,committeeId:cid,memberId:mid,amount:a,received:r,label:l});
+const DE=[
+  EE("e101","c1","m1",2000,0),EE("e102","c1","m1",2000,0,"2nd"),EE("e103","c1","m2",2000,0),
+  EE("e104","c1","m3",2000,0),EE("e105","c1","m4",2000,0),EE("e106","c1","m4",2000,0,"2nd"),
+  EE("e107","c1","m5",2000,0),EE("e108","c1","m6",2000,0),EE("e109","c1","m7",2000,0),
+  EE("e110","c1","m8",2000,0),EE("e111","c1","m9",2000,0),EE("e112","c1","m10",2000,0),
+  EE("e113","c1","m11",2000,0),EE("e114","c1","m12",2000,0),EE("e115","c1","m13",2000,0),
+  EE("e201","c2","m14",10500,10500,"1st"),EE("e202","c2","m8",10500,0),EE("e203","c2","m2",10500,0),
+  EE("e204","c2","m2",10500,0,"2nd"),EE("e205","c2","m15",10500,0),EE("e206","c2","m16",10500,0),
+  EE("e207","c2","m17",10500,0),EE("e208","c2","m12",10500,0),EE("e209","c2","m18",10500,0),
+  EE("e210","c2","m19",10500,0),EE("e211","c2","m1",10500,10500,"2nd"),EE("e212","c2","m1",10500,0,"3rd"),
+  EE("e213","c2","m20",10500,0),EE("e214","c2","m7",10500,0),EE("e215","c2","m13",10500,0),
+  EE("e301","c3","m1",200000,0),EE("e302","c3","m1",200000,200000,"2nd"),EE("e303","c3","m21",200000,0),
+  EE("e304","c3","m22",200000,0),EE("e305","c3","m23",200000,0),EE("e306","c3","m24",200000,0),
+  EE("e307","c3","m12",200000,0),EE("e308","c3","m6",200000,0),EE("e309","c3","m9",200000,200000),
+  EE("e310","c3","m8",200000,200000,"1st"),EE("e311","c3","m16",200000,0),EE("e312","c3","m2",200000,0),
+  EE("e313","c3","m2",200000,0,"2nd"),EE("e314","c3","m13",200000,0),EE("e315","c3","m13",200000,0,"2nd"),
+  EE("e401","c4","m1",150000,0),EE("e402","c4","m2",150000,150000,"1st"),EE("e403","c4","m2",150000,0,"2nd"),
+  EE("e404","c4","m25",150000,0),EE("e405","c4","m26",150000,0),EE("e406","c4","m27",150000,0),
+  EE("e407","c4","m28",150000,0),EE("e408","c4","m29",150000,0),EE("e409","c4","m30",150000,0),
+  EE("e410","c4","m23",150000,0),EE("e411","c4","m21",150000,0),EE("e412","c4","m31",150000,0),
+  EE("e413","c4","m13",150000,0),EE("e414","c4","m42",150000,0),
+  EE("e501","c5","m2",105000,105000,"1st"),EE("e502","c5","m2",105000,105000,"3rd"),EE("e503","c5","m2",105000,0,"2nd"),
+  EE("e504","c5","m13",105000,0),EE("e505","c5","m46",105000,0),EE("e506","c5","m32",105000,0),
+  EE("e507","c5","m5",105000,0),EE("e508","c5","m31",105000,105000),EE("e509","c5","m27",105000,0),
+  EE("e510","c5","m27",105000,0,"2nd"),EE("e511","c5","m9",105000,0),EE("e512","c5","m33",105000,0),
+  EE("e513","c5","m44",105000,0),EE("e514","c5","m43",105000,0),EE("e515","c5","m34",105000,0),
+  EE("e601","c6","m1",2000,0),EE("e602","c6","m1",2000,0,"2nd"),EE("e603","c6","m13",2000,0),
+  EE("e604","c6","m2",2000,0),EE("e605","c6","m32",2000,2000),EE("e606","c6","m35",2000,0),
+  EE("e607","c6","m7",2000,0),EE("e608","c6","m36",2000,0),EE("e609","c6","m37",2000,0),
+  EE("e610","c6","m45",2000,0),EE("e611","c6","m38",2000,0),EE("e612","c6","m39",2000,0),
+  EE("e613","c6","m40",2000,0),EE("e614","c6","m9",2000,0),EE("e615","c6","m41",2000,0),
+];
+
+function lsSave(data){try{localStorage.setItem(SK,JSON.stringify(data));return true;}catch(e){return false;}}
+function lsLoad(){try{const r=localStorage.getItem(SK);return r?JSON.parse(r):null;}catch(e){return null;}}
+function lsDel(){try{localStorage.removeItem(SK);}catch(e){}}
+
+// ── Firebase (Auction — real-time cross-device bidding) ──
+const firebaseConfig={
+  apiKey:"AIzaSyCNf-EjrHt17FMcUmJ98Xw5mqBm9ig5iug",
+  authDomain:"committee-book.firebaseapp.com",
+  projectId:"committee-book",
+  storageBucket:"committee-book.firebasestorage.app",
+  messagingSenderId:"315969924261",
+  appId:"1:315969924261:web:37bf02bf7a5f552c3c714c"
+};
+let db=null;
+try{
+  const fbApp=firebase.initializeApp(firebaseConfig);
+  db=firebase.firestore(fbApp);
+}catch(e){console.error("Firebase init failed:",e);}
+
+function genMemberAuctionCode(){
+  const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let c="";for(let i=0;i<5;i++)c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+
+// Icons (simple SVG)
+const IC={
+  crown:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:20,height:20}}><path d="M2 20h20M5 20L3 8l4.5 4L12 4l4.5 8L21 8l-2 12"/></svg>,
+  layers:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:16,height:16}}><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>,
+  plus:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:14,height:14}}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  trash:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:14,height:14}}><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>,
+  x:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:15,height:15}}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  check:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:14,height:14}}><polyline points="20 6 9 17 4 12"/></svg>,
+  pencil:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:13,height:13}}><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+  back:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{width:18,height:18}}><polyline points="15 18 9 12 15 6"/></svg>,
+  chevron:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:15,height:15}}><polyline points="9 18 15 12 9 6"/></svg>,
+  wallet:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:13,height:13}}><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h2"/></svg>,
+  clock:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:13,height:13}}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+  checkCircle:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:13,height:13}}><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+  reset:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:11,height:11}}><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>,
+  fingerprint:<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" style={{width:22,height:22}}>
+    <path d="M18 12h-6a4 4 0 00-4 4v6"/><path d="M82 12h6a4 4 0 014 4v6"/><path d="M18 88h-6a4 4 0 01-4-4v-6"/><path d="M82 88h6a4 4 0 004-4v-6"/>
+    <path d="M50 30c-11 0-20 9-20 20v6"/><path d="M50 30c11 0 20 9 20 20v14c0 3 2 6 5 6"/>
+    <path d="M38 50c0-7 5-12 12-12s12 5 12 12v10"/>
+    <path d="M30 56v-6c0-11 9-20 20-20"/>
+    <path d="M62 68c-3 0-6-3-6-6V50"/>
+    <path d="M44 62v-6a6 6 0 0112 0v4c0 5 3 9 8 10"/>
+    <path d="M50 74c-8 0-14-6-14-14"/>
+  </svg>,
+  settings:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:17,height:17}}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>,
+  download:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:14,height:14}}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  user:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:18,height:18}}><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+  badge:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{width:14,height:14}}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>,
+};
+
+function PBar({pct}){const p=Math.min(100,pct||0);return <div style={{height:8,borderRadius:99,background:"#f3f4f6",overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:p+"%",background:p>=100?"#22c55e":"#6366f1",borderRadius:99,transition:"width .5s"}}/></div>;}
+function SCard({label,value,icon,color}){
+  const cfg={indigo:{bg:"#eef2ff",br:"#c7d2fe",tx:"#6366f1"},red:{bg:"#fef2f2",br:"#fecaca",tx:"#ef4444"},green:{bg:"#f0fdf4",br:"#bbf7d0",tx:"#16a34a"}};
+  const{bg,br,tx}=cfg[color]||cfg.indigo;
+  return <div style={{background:bg,border:"1px solid "+br,borderRadius:16,padding:"12px 14px"}}>
+    <div style={{display:"flex",alignItems:"center",gap:6,color:tx,marginBottom:8}}>{icon}<span style={{fontSize:10,textTransform:"uppercase",letterSpacing:".1em",fontWeight:600}}>{label}</span></div>
+    <div style={{fontSize:20,fontWeight:700,color:tx}} className="fn">₹{fmt(value)}</div>
+  </div>;
+}
+function Modal({title,onClose,children}){return <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.3)",display:"flex",alignItems:"flex-end",justifyContent:"center",padding:16,zIndex:50}} onClick={onClose}><div style={{background:"white",borderRadius:20,padding:20,width:"100%",maxWidth:400,border:"1px solid #c7d2fe"}} onClick={e=>e.stopPropagation()}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}><b style={{fontSize:15,color:"#111827"}}>{title}</b><button onClick={onClose} style={{background:"#f3f4f6",border:"none",borderRadius:8,padding:"4px 6px",cursor:"pointer"}}>{IC.x}</button></div>{children}</div></div>;}
+function InR({member,onRename,isAdmin}){
+  const[ed,setEd]=useState(false);const[v,setV]=useState(member?.name||"");
+  if(!member||member.isOwner)return <span style={{fontWeight:600,fontSize:14,color:"#111827"}}>{member?.name}</span>;
+  if(ed)return <div style={{display:"flex",gap:6,alignItems:"center"}} onClick={e=>e.stopPropagation()}><input className="inp" value={v} autoFocus onChange={e=>setV(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&v.trim()){onRename(v.trim());setEd(false);}if(e.key==="Escape")setEd(false);}} style={{padding:"4px 8px",fontSize:13,width:120}}/><button onClick={()=>{if(v.trim()){onRename(v.trim());setEd(false);}}} style={{background:"none",border:"none",color:"#6366f1",cursor:"pointer"}}>{IC.check}</button><button onClick={()=>setEd(false)} style={{background:"none",border:"none",color:"#9ca3af",cursor:"pointer"}}>{IC.x}</button></div>;
+  return <div style={{display:"flex",alignItems:"center",gap:4}}>
+    <span style={{fontWeight:600,fontSize:14,color:"#111827"}}>{member.name}</span>
+    {isAdmin&&<button onClick={e=>{e.stopPropagation();setV(member.name);setEd(true);}} style={{background:"none",border:"none",color:"#a5b4fc",cursor:"pointer",padding:2}}>{IC.pencil}</button>}
+  </div>;
+}
+
+// ── ROOT ──
+function App(){
+  const[phase,setPhase]=useState("boot"); // boot|setup|lock|verified|main
+  const[session,setSession]=useState(null);
+  const[lockPin,setLockPin]=useState("");
+  const[lockErr,setLockErr]=useState("");
+  const[bioAvail,setBioAvail]=useState(false);
+  const[role,setRole]=useState("admin");
+  const[selfMemberId,setSelfMemberId]=useState(null);
+
+  useEffect(()=>{
+    try{
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(v=>setBioAvail(!!v)).catch(()=>{});
+    }catch(e){}
+  },[]);
+
+  useEffect(()=>{
+    const saved=lsLoad();
+    if(saved?.userId&&saved?.pin){setSession(saved);setPhase("lock");}
+    else setPhase("setup");
+  },[]);
+
+  function unlock(){
+    const matchedMember=(session?.members||[]).find(m=>m.code&&lockPin===m.code);
+    if(lockPin===session?.pin){
+      setRole("admin");setSelfMemberId(null);setLockPin("");setLockErr("");
+      setPhase("verified");
+      setTimeout(()=>setPhase("main"),2000);
+    } else if(session?.viewerPin&&lockPin===session?.viewerPin){
+      setRole("viewer");setSelfMemberId(null);setLockPin("");setLockErr("");
+      setPhase("verified");
+      setTimeout(()=>setPhase("main"),2000);
+    } else if(matchedMember){
+      setRole("member");setSelfMemberId(matchedMember.id);setLockPin("");setLockErr("");
+      setPhase("verified");
+      setTimeout(()=>setPhase("main"),2000);
+    } else {
+      setLockErr("Wrong PIN. Try again.");setLockPin("");
+    }
+  }
+
+  async function doFingerprint(){
+    try{
+      const chal=crypto.getRandomValues(new Uint8Array(32));
+      await navigator.credentials.get({publicKey:{
+        challenge:chal,
+        allowCredentials:[{id:b64ToBuf(session.fingerprintId),type:"public-key"}],
+        userVerification:"required",timeout:60000
+      }});
+      setRole("admin"); setLockErr("");
+      setPhase("verified"); setTimeout(()=>setPhase("main"),2000);
+    }catch(e){ setLockErr("Fingerprint failed. Use PIN instead."); }
+  }
+
+  async function registerFP(){
+    try{
+      const chal=crypto.getRandomValues(new Uint8Array(32));
+      const userId=crypto.getRandomValues(new Uint8Array(16));
+      const cred=await navigator.credentials.create({publicKey:{
+        challenge:chal,
+        rp:{name:"CommitteePro",id:window.location.hostname},
+        user:{id:userId,name:session?.displayName||"User",displayName:session?.displayName||"User"},
+        pubKeyCredParams:[{alg:-7,type:"public-key"},{alg:-257,type:"public-key"}],
+        authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},
+        timeout:60000
+      }});
+      const fid=bufToB64(cred.rawId);
+      const updated={...session,fingerprintId:fid};
+      setSession(updated); lsSave(updated);
+      alert("Fingerprint registered! Ab fingerprint se unlock kar sakte ho.");
+    }catch(e){
+      let msg="Fingerprint register nahi hua. Dobara try karo.";
+      if(location.protocol!=="https:"&&location.hostname!=="localhost"){
+        msg="Fingerprint tabhi kaam karta hai jab site HTTPS par hosted ho (jaise https://... wali link). File ko seedhe download/content:// se kholne par browser security ki wajah se ye kabhi kaam nahi karega. Site ko GitHub Pages, Netlify ya kisi bhi HTTPS hosting par daalo, phir try karo.";
+      } else if(e?.name){
+        msg="Fingerprint register nahi hua ("+e.name+": "+(e.message||"")+"). Dobara try karo ya PIN use karo.";
+      }
+      alert(msg);
+    }
+  }
+
+  function bufToB64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+  function b64ToBuf(b64){ const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer; }
+
+  if(phase==="boot")return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF2FF"}}><div style={{textAlign:"center"}}><div style={{width:64,height:64,background:"#6366f1",borderRadius:16,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px",boxShadow:"0 8px 24px rgba(99,102,241,.4)"}}>{IC.crown}</div><p style={{color:"#6366f1",fontSize:14,fontWeight:500}}>Loading…</p></div></div>;
+
+  if(phase==="setup")return <Setup onDone={s=>{setSession(s);lsSave(s);setPhase("main");}}/>;
+
+  if(phase==="lock")return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:20,background:"linear-gradient(135deg,#eef2ff,#e0e7ff)"}}>
+      <div style={{width:"100%",maxWidth:320}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{width:80,height:80,background:"#6366f1",borderRadius:24,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",boxShadow:"0 8px 32px rgba(99,102,241,.4)"}}><svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" style={{width:36,height:36}}><path d="M2 20h20M5 20L3 8l4.5 4L12 4l4.5 8L21 8l-2 12"/></svg></div>
+          <h1 style={{fontSize:28,fontWeight:700,color:"#111827"}}>Committee<span style={{color:"#6366f1"}}>Pro</span></h1>
+          <p style={{fontSize:13,color:"#6366f1",fontWeight:500,marginTop:4}}>"Har Paise Ka Hisaab"</p>
+          <p style={{fontSize:13,color:"#6b7280",marginTop:6}}>Welcome back, <b style={{color:"#6366f1"}}>{session?.displayName}</b></p>
+        </div>
+        <div style={{background:"white",borderRadius:20,padding:20,display:"flex",flexDirection:"column",gap:12,boxShadow:"0 4px 24px rgba(99,102,241,.15)",border:"1px solid #c7d2fe"}}>
+          {bioAvail&&session?.fingerprintId&&(
+            <button onClick={doFingerprint} style={{background:"#6366f1",color:"white",border:"none",borderRadius:12,padding:"14px 0",fontSize:15,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+              <span style={{color:"white"}}>{IC.fingerprint}</span> Fingerprint / Face ID se Unlock
+            </button>
+          )}
+          {bioAvail&&!session?.fingerprintId&&(
+            <button onClick={registerFP} style={{background:"white",border:"1px solid #e5e7eb",borderRadius:14,padding:"12px 14px",cursor:"pointer",display:"flex",alignItems:"center",gap:12,boxShadow:"0 1px 3px rgba(0,0,0,.06)",textAlign:"left"}}>
+              <div style={{width:38,height:38,borderRadius:11,background:"linear-gradient(135deg,#6366f1,#818cf8)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,boxShadow:"0 4px 10px rgba(99,102,241,.35)"}}>
+                <span style={{color:"white"}}>{IC.fingerprint}</span>
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <p style={{fontSize:13,fontWeight:700,color:"#111827"}}>Fingerprint / Face ID Register Karo</p>
+                <p style={{fontSize:11,color:"#9ca3af",marginTop:1}}>Ek tap me faster & safer unlock</p>
+              </div>
+              <span style={{color:"#c7d2fe",fontSize:18}}>{IC.chevron}</span>
+            </button>
+          )}
+          {!bioAvail&&(
+            <p style={{fontSize:11,color:"#9ca3af",textAlign:"center",background:"#f9fafb",border:"1px dashed #e5e7eb",borderRadius:10,padding:"8px 10px"}}>
+              Fingerprint/Face ID is browser me available nahi hai. Real Chrome/Safari me site kholne par dikhega (agar phone support karta hai).
+            </p>
+          )}
+          {(bioAvail&&session?.fingerprintId)&&<div style={{display:"flex",alignItems:"center",gap:8,margin:"4px 0"}}><div style={{flex:1,height:1,background:"#e5e7eb"}}/><span style={{fontSize:11,color:"#9ca3af"}}>ya PIN se</span><div style={{flex:1,height:1,background:"#e5e7eb"}}/></div>}
+          <div><label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Enter PIN / Access Code</label>
+            <input className="pin-inp" autoFocus value={lockPin} onChange={e=>{setLockPin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8));setLockErr("");}} onKeyDown={e=>{if(e.key==="Enter")unlock();}} type="password" placeholder="••••" style={{letterSpacing:6}}/>
+            <p style={{fontSize:10,color:"#9ca3af",marginTop:6,textAlign:"center"}}>Admin PIN, Viewer PIN, ya apna Member Access Code daalo</p>
+          </div>
+          {lockErr&&<p style={{fontSize:12,color:"#ef4444",textAlign:"center"}}>{lockErr}</p>}
+          <button className="btn-p" onClick={unlock}>🔓 Unlock & Open</button>
+
+        </div>
+      </div>
+    </div>
+  );
+
+  if(phase==="verified") return (
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"linear-gradient(135deg,#eef2ff,#e0e7ff)"}}>
+      <style>{`@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');*{font-family:'Outfit',sans-serif}`}</style>
+      <div style={{textAlign:"center",padding:24}}>
+        <div style={{width:90,height:90,borderRadius:"50%",background:"linear-gradient(135deg,#22c55e,#16a34a)",display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 20px",boxShadow:"0 8px 32px rgba(34,197,94,.4)",animation:"pop .4s ease"}}>
+          <span style={{fontSize:44}}>✓</span>
+        </div>
+        <h1 style={{fontSize:26,fontWeight:800,color:"#111827",marginBottom:6}}>Account Verified!</h1>
+        <p style={{fontSize:15,color:"#6b7280",marginBottom:4}}>Welcome, <b style={{color:"#6366f1"}}>{role==="member"?(session?.members||[]).find(m=>m.id===selfMemberId)?.name:session?.displayName}</b></p>
+        <div style={{display:"inline-flex",alignItems:"center",gap:8,background:role==="admin"?"#eef2ff":role==="member"?"#f0fdf4":"#fffbeb",border:"1px solid "+(role==="admin"?"#c7d2fe":role==="member"?"#bbf7d0":"#fde68a"),borderRadius:99,padding:"6px 16px",marginBottom:20}}>
+          <span style={{fontSize:16}}>{role==="admin"?"👑":role==="member"?"🙋":"👁"}</span>
+          <span style={{fontSize:13,fontWeight:700,color:role==="admin"?"#6366f1":role==="member"?"#16a34a":"#d97706"}}>{role==="admin"?"Admin Account":role==="member"?"Member Account":"Viewer Account"}</span>
+          <span style={{fontSize:12,color:"#9ca3af"}}>✓ Verified</span>
+        </div>
+        <div style={{background:"white",borderRadius:16,padding:16,maxWidth:280,margin:"0 auto",boxShadow:"0 2px 12px rgba(0,0,0,.08)"}}>
+          <p style={{fontSize:12,color:"#9ca3af",marginBottom:8}}>Account Details</p>
+          <p style={{fontSize:13,color:"#374151",marginBottom:4}}>📱 App: <b>{session?.appTitle}</b></p>
+          <p style={{fontSize:13,color:"#374151",marginBottom:4}}>🆔 ID: <span style={{fontSize:11,color:"#9ca3af"}}>{session?.userId?.slice(0,12)}…</span></p>
+          <p style={{fontSize:13,color:"#374151"}}>🔒 Data: <b style={{color:"#22c55e"}}>Safe & Loaded</b></p>
+        </div>
+        <p style={{fontSize:12,color:"#9ca3af",marginTop:16}}>Opening app…</p>
+        <div style={{width:40,height:4,background:"#e5e7eb",borderRadius:99,margin:"8px auto 0",overflow:"hidden"}}>
+          <div style={{height:"100%",background:"#6366f1",borderRadius:99,animation:"loading 2s linear"}}/>
+        </div>
+      </div>
+      <style>{`
+        @keyframes pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+        @keyframes loading{0%{width:0%}100%{width:100%}}
+      `}</style>
+    </div>
+  );
+
+  return <MainApp session={session} role={role} selfMemberId={selfMemberId} onUpdate={s=>{setSession(s);}} onLock={()=>{setRole("admin");setSelfMemberId(null);setPhase("lock");setLockPin("");setLockErr("");}} bioAvail={bioAvail} onRegisterFP={registerFP} hasFP={!!session?.fingerprintId}/>;
+}
+
+// ── SETUP ──
+function Setup({onDone}){
+  const[name,setName]=useState("");const[title,setTitle]=useState("");
+  const[p1,setP1]=useState("");const[p2,setP2]=useState("");
+  const[vp,setVp]=useState("");const[err,setErr]=useState("");
+  function submit(){
+    if(!name.trim())return setErr("Enter your name.");
+    if(!title.trim())return setErr("Enter app title.");
+    if(p1.length<4)return setErr("Admin PIN must be 4-6 digits.");
+    if(p1!==p2)return setErr("PINs don't match.");
+    onDone({userId:uid(),displayName:name.trim(),appTitle:title.trim(),pin:p1,viewerPin:vp||"",committees:DC,members:DM,entries:DE,v:3});
+  }
+  return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:20,background:"linear-gradient(135deg,#eef2ff,#e0e7ff)"}}>
+      <div style={{width:"100%",maxWidth:320}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <div style={{width:80,height:80,background:"#6366f1",borderRadius:24,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 16px",boxShadow:"0 8px 32px rgba(99,102,241,.4)"}}><svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" style={{width:36,height:36}}><path d="M2 20h20M5 20L3 8l4.5 4L12 4l4.5 8L21 8l-2 12"/></svg></div>
+          <h1 style={{fontSize:28,fontWeight:700,color:"#111827"}}>Committee<span style={{color:"#6366f1"}}>Pro</span></h1>
+          <p style={{fontSize:13,color:"#6366f1",fontWeight:500,marginTop:4}}>"Har Paise Ka Hisaab — Safe & Clear"</p>
+        </div>
+        <div style={{background:"white",borderRadius:20,padding:20,display:"flex",flexDirection:"column",gap:14,boxShadow:"0 4px 24px rgba(99,102,241,.15)",border:"1px solid #c7d2fe"}}>
+          {[["Your Name","text",name,setName,"e.g. Rohit Kumar",false],
+            ["App Title","text",title,setTitle,"e.g. My Committee Book",false],
+            ["Set PIN (4-6 digits)","password",p1,setP1,"••••",true],
+            ["Confirm PIN","password",p2,setP2,"••••",true],
+            ["Viewer PIN (optional — for read-only access)","password",vp,setVp,"••••",true]
+          ].map(([lbl,type,val,set,ph,isPin])=>(
+            <div key={lbl}>
+              <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>{lbl}</label>
+              <input className={isPin?"pin-inp":"inp"} type={type} inputMode={isPin?"numeric":undefined} value={val}
+                onChange={e=>set(isPin?e.target.value.replace(/[^0-9]/g,"").slice(0,6):e.target.value)} placeholder={ph}
+                onKeyDown={e=>{if(e.key==="Enter")submit();}}/>
+            </div>
+          ))}
+          {err&&<p style={{fontSize:12,color:"#ef4444",textAlign:"center"}}>{err}</p>}
+          <button className="btn-p" onClick={submit}>Get Started →</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──
+function MainApp({session,role,selfMemberId,onUpdate,onLock,bioAvail,onRegisterFP,hasFP}){
+  const isAdmin = role==="admin";
+  const isMember = role==="member";
+  const[showMenu,setShowMenu]=useState(false);
+  const[actionPin,setActionPin]=useState({open:false,pin:"",err:"",callback:null,title:"",desc:""});
+  const requirePin=(title,desc,callback)=>setActionPin({open:true,pin:"",err:"",callback,title,desc});
+  function confirmActionPin(){
+    if(actionPin.pin!==currentPin){setActionPin(p=>({...p,err:"Wrong PIN.",pin:""}));return;}
+    const cb=actionPin.callback;
+    setActionPin({open:false,pin:"",err:"",callback:null,title:"",desc:""});
+    if(cb) cb();
+  }
+  const[committees,setCommittees]=useState(session?.committees||DC);
+  const[members,setMembers]=useState(session?.members||DM);
+  const[entries,setEntries]=useState(session?.entries||DE);
+  const[displayName,setDisplayName]=useState(session?.displayName||"");
+  const[currentPin,setCurrentPin]=useState(session?.pin||"");
+  const[view,setView]=useState({screen:"dashboard"});
+  const[showAddC,setShowAddC]=useState(false);
+  const[newCName,setNewCName]=useState("");
+  const[showAddE,setShowAddE]=useState(false);
+  const[eMid,setEMid]=useState("");const[eNName,setENName]=useState("");
+  const[eAmt,setEAmt]=useState("");const[eLabel,setELabel]=useState("");const[eNote,setENote]=useState("");
+  const[payT,setPayT]=useState(null);const[payAmt,setPayAmt]=useState("");
+  const[mlyId,setMlyId]=useState(null);const[mlyAmt,setMlyAmt]=useState("");
+  const[pinM,setPinM]=useState(null);const[pinI,setPinI]=useState("");const[pinE,setPinE]=useState("");
+  const[auctionCommId,setAuctionCommId]=useState(null);
+  const[showP,setShowP]=useState(false);
+  const[op,setOp]=useState("");const[np1,setNp1]=useState("");const[np2,setNp2]=useState("");const[pm,setPm]=useState("");
+  const[editN,setEditN]=useState(false);const[nEdit,setNEdit]=useState("");
+  const[saveMsg,setSaveMsg]=useState("");
+  const isReady=useRef(false);
+  const appTitle=session?.appTitle||"CommitteePro";
+
+  useEffect(()=>{const t=setTimeout(()=>{isReady.current=true;},600);return()=>clearTimeout(t);},[]);
+
+  useEffect(()=>{
+    if(!isReady.current)return;
+    // Save turant (immediately) — koi debounce delay nahi, taaki lock/close karne par
+    // koi bhi change kabhi miss na ho.
+    const data={...session,committees,members,entries,displayName,pin:currentPin,v:3};
+    const ok=lsSave(data);
+    onUpdate(data); // App ke session state ko bhi turant sync karo, taaki Lock/unlock par purana data na dikhe
+    setSaveMsg(ok?"Saved ✓":"✓");
+    const t=setTimeout(()=>setSaveMsg(""),2000);
+    return()=>clearTimeout(t);
+  },[committees,members,entries,displayName,currentPin]);
+
+  // Extra safety: agar user app band/minimize kare ya tab close kare, tab bhi final save ho
+  useEffect(()=>{
+    function flush(){
+      if(isReady.current){
+        const data={...session,committees,members,entries,displayName,pin:currentPin,v:3};
+        lsSave(data);
+        onUpdate(data);
+      }
+    }
+    window.addEventListener("beforeunload",flush);
+    window.addEventListener("pagehide",flush);
+    document.addEventListener("visibilitychange",flush);
+    return()=>{
+      window.removeEventListener("beforeunload",flush);
+      window.removeEventListener("pagehide",flush);
+      document.removeEventListener("visibilitychange",flush);
+    };
+  },[committees,members,entries,displayName,currentPin,session]);
+
+  const mMap=useMemo(()=>{const m={"owner":{id:"owner",name:displayName,isOwner:true}};members.forEach(x=>(m[x.id]=x));return m;},[members,displayName]);
+  const cMap=useMemo(()=>Object.fromEntries(committees.map(c=>[c.id,c])),[committees]);
+  const oStats=useMemo(()=>{const t=entries.reduce((s,e)=>s+e.amount,0),r=entries.reduce((s,e)=>s+e.received,0);return{totalAmount:t,received:r,pending:t-r};},[entries]);
+  function cStats(cid){const rows=entries.filter(e=>e.committeeId===cid);const t=rows.reduce((s,e)=>s+e.amount,0),r=rows.reduce((s,e)=>s+e.received,0);return{rows,totalAmount:t,received:r,pending:t-r};}
+  function mStats(mid){const rows=entries.filter(e=>e.memberId===mid);const t=rows.reduce((s,e)=>s+e.amount,0),r=rows.reduce((s,e)=>s+e.received,0);return{rows,totalAmount:t,received:r,pending:t-r};}
+  function addC(){if(!newCName.trim())return;setCommittees(p=>[...p,{id:uid(),name:newCName.trim(),month:"",lastDate:"",startDate:""}]);setNewCName("");setShowAddC(false);}
+  function delC(id){setCommittees(p=>p.filter(c=>c.id!==id));setEntries(p=>p.filter(e=>e.committeeId!==id));}
+  function renC(id,n){if(!n.trim())return;setCommittees(p=>p.map(c=>c.id===id?{...c,name:n.trim()}:c));}
+  function setCM(id,m){setCommittees(p=>p.map(c=>c.id===id?{...c,month:m}:c));}
+  function setCLD(id,v){setCommittees(p=>p.map(c=>c.id===id?{...c,lastDate:v}:c));}
+  function setCAuction(id,auctionId){setCommittees(p=>p.map(c=>c.id===id?{...c,auctionId}:c));}
+  function renM(id,n){if(!n.trim())return;setMembers(p=>p.map(m=>m.id===id?{...m,name:n.trim()}:m));}
+  function genMemberCode(id){
+    let code,tries=0;
+    const used=new Set(members.map(m=>m.code).filter(Boolean));
+    if(currentPin)used.add(currentPin);
+    if(session?.viewerPin)used.add(session.viewerPin);
+    // Ambiguous chars (0,O,1,I,L) hataye taaki confusion na ho
+    const chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    function makeCode(){let c="";for(let i=0;i<6;i++)c+=chars[Math.floor(Math.random()*chars.length)];return c;}
+    do{ code=makeCode(); tries++; }while(used.has(code)&&tries<50);
+    setMembers(p=>p.map(m=>m.id===id?{...m,code}:m));
+  }
+  function clearMemberCode(id){setMembers(p=>p.map(m=>m.id===id?{...m,code:""}:m));}
+  function addEntry(cid){const amt=parseFloat(eAmt);if(!amt||!eMid)return;let mid=eMid;if(mid==="__new__"){if(!eNName.trim())return;const nm={id:uid(),name:eNName.trim()};setMembers(p=>[...p,nm]);mid=nm.id;}setEntries(p=>[...p,{id:uid(),committeeId:cid,memberId:mid,amount:amt,received:0,label:eLabel.trim(),note:""}]);setEMid("");setENName("");setEAmt("");setELabel("");setENote("");setShowAddE(false);}
+  function delE(id){setEntries(p=>p.filter(e=>e.id!==id));}
+  function openPin(payload){setPinM(payload);setPinI("");setPinE("");}
+  function confirmClear(){
+    if(pinI!==currentPin){setPinE("Wrong PIN.");setPinI("");return;}
+    if(pinM?.entryId)setEntries(p=>p.map(e=>e.id===pinM.entryId?{...e,amount:0,received:0}:e));
+    else if(pinM?.memberId)setEntries(p=>p.map(e=>e.memberId===pinM.memberId?{...e,amount:0,received:0}:e));
+    else if(pinM?.commId)setEntries(p=>p.map(e=>e.committeeId===pinM.commId?{...e,amount:0,received:0}:e));
+    else if(pinM?.delC){delC(pinM.delC);}
+    setPinM(null);setPinI("");setPinE("");
+  }
+  function confirmPay(){const amt=parseFloat(payAmt);if(!amt||!payT)return;setEntries(p=>p.map(e=>e.id===payT.id?{...e,received:e.received+amt}:e));setPayT(null);setPayAmt("");}
+  function confirmMly(){const amt=parseFloat(mlyAmt);if(!amt||!mlyId)return;setEntries(p=>p.map(e=>e.committeeId===mlyId?{...e,amount:e.amount+amt}:e));setMlyId(null);setMlyAmt("");}
+  function exportData(){
+    const lines=[appTitle+" Report","Date: "+new Date().toLocaleDateString("en-IN"),"=".repeat(40),""];
+    committees.forEach(cm=>{const s=cStats(cm.id);lines.push("► "+cm.name+(cm.month?" ["+cm.month+"]":""));lines.push("  Total:₹"+fmt(s.totalAmount)+" Received:₹"+fmt(s.received)+" Pending:₹"+fmt(s.pending));[...s.rows].sort((a,b)=>(mMap[a.memberId]?.name||"").localeCompare(mMap[b.memberId]?.name||"")).forEach((e,i)=>{lines.push("  "+(i+1)+". "+(mMap[e.memberId]?.name||"?")+(e.label?" ("+e.label+")":"")+" ₹"+fmt(e.received)+"/₹"+fmt(e.amount)+(e.received>=e.amount?" ✓":""));});lines.push("");});
+    lines.push("TOTAL:₹"+fmt(oStats.totalAmount)+" RECEIVED:₹"+fmt(oStats.received)+" PENDING:₹"+fmt(oStats.pending));
+    const el=document.createElement("a");el.href="data:text/plain;charset=utf-8,"+encodeURIComponent(lines.join("\n"));el.download="report.txt";el.click();
+  }
+  // Auto-backup counter
+  const backupCount = useRef(0);
+  useEffect(()=>{
+    if(!isReady.current) return;
+    backupCount.current++;
+    // Auto-backup every 5 changes
+    if(backupCount.current % 5 === 0){
+      const data={committees,members,entries,displayName,pin:currentPin,v:3};
+      const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url; a.download="CommitteePro-backup-"+new Date().toISOString().slice(0,10)+".json"; a.click();
+      URL.revokeObjectURL(url);
+    }
+  },[entries,committees,members]);
+
+  const allMO=[{id:"owner",name:displayName+" (You)"},...members,{id:"__new__",name:"+ New member"}];
+
+  return(
+    <div style={{minHeight:"100vh",background:"#EEF2FF",position:"relative"}}>
+      <div style={{position:"fixed",inset:0,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none",zIndex:0,overflow:"hidden"}}>
+        <span style={{fontSize:"clamp(48px,14vw,130px)",fontWeight:900,color:"rgba(99,102,241,0.05)",transform:"rotate(-20deg)",whiteSpace:"nowrap",userSelect:"none"}}>{displayName}</span>
+      </div>
+      {/* Top bar */}
+      <div style={{background:"white",borderBottom:"1px solid #e0e7ff",padding:"12px 16px",position:"sticky",top:0,zIndex:20,boxShadow:"0 1px 4px rgba(0,0,0,.06)"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",maxWidth:640,margin:"0 auto"}}>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            {view.screen!=="dashboard"&&<button onClick={()=>{setView({screen:"dashboard"});setShowAddE(false);}} style={{background:"none",border:"none",cursor:"pointer",color:"#6b7280",padding:4}}>{IC.back}</button>}
+            <div style={{width:28,height:28,background:"#6366f1",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center"}}>{IC.layers}</div>
+            <span style={{fontWeight:700,fontSize:14,color:"#111827"}}>{appTitle}</span>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            {role==="viewer"&&<span style={{fontSize:10,color:"#d97706",fontWeight:700,background:"#fffbeb",padding:"3px 8px",borderRadius:99,border:"1px solid #fde68a"}}>👁 View Only</span>}
+            {isMember&&<span style={{fontSize:10,color:"#16a34a",fontWeight:700,background:"#f0fdf4",padding:"3px 8px",borderRadius:99,border:"1px solid #bbf7d0"}}>🙋 My Data Only</span>}
+            {saveMsg&&isAdmin&&<span style={{fontSize:10,color:"#16a34a",fontWeight:600,background:"#f0fdf4",padding:"2px 8px",borderRadius:99,border:"1px solid #bbf7d0"}}>{saveMsg}</span>}
+            <div style={{position:"relative"}}>
+              <button
+                onClick={(e)=>{e.stopPropagation();setShowMenu(prev=>!prev);}}
+                style={{background:"#eef2ff",border:"1px solid #c7d2fe",borderRadius:10,padding:"7px 12px",cursor:"pointer",display:"flex",alignItems:"center",gap:6,fontSize:12,color:"#6366f1",fontWeight:600,userSelect:"none"}}>
+                <span>{isMember?(members.find(m=>m.id===selfMemberId)?.name||displayName):displayName}</span><span style={{fontSize:9,marginTop:1}}>▼</span>
+              </button>
+              {showMenu&&(
+                <>
+                  <div style={{position:"fixed",inset:0,zIndex:98}} onClick={()=>setShowMenu(false)}/>
+                  <div style={{position:"absolute",right:0,top:"calc(100% + 6px)",background:"white",borderRadius:14,boxShadow:"0 8px 32px rgba(0,0,0,.15)",border:"1px solid #e0e7ff",minWidth:200,zIndex:999}}>
+                    <div style={{padding:"6px"}}>
+                      <div style={{padding:"8px 12px 6px",fontSize:11,color:"#9ca3af",fontWeight:600,borderBottom:"1px solid #f3f4f6",marginBottom:4}}>
+                        {isAdmin?"👑 Admin":isMember?"🙋 Member":"👁 Viewer"} — {isMember?(members.find(m=>m.id===selfMemberId)?.name||displayName):displayName}
+                      </div>
+                      {isAdmin&&(
+                        <button onMouseDown={(e)=>{e.preventDefault();e.stopPropagation();setShowMenu(false);setShowP(true);}}
+                          style={{width:"100%",padding:"10px 12px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",color:"#374151",borderRadius:8,display:"flex",alignItems:"center",gap:10}}>
+                          ⚙️ Settings
+                        </button>
+                      )}
+                      {!isMember&&<button onMouseDown={(e)=>{e.preventDefault();e.stopPropagation();setShowMenu(false);exportData();}}
+                        style={{width:"100%",padding:"10px 12px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",color:"#374151",borderRadius:8,display:"flex",alignItems:"center",gap:10}}>
+                        📥 Download Report
+                      </button>}
+                      {isAdmin&&(
+                        <button onMouseDown={(e)=>{
+                          e.preventDefault();e.stopPropagation();setShowMenu(false);
+                          const data={committees,members,entries,displayName,pin:currentPin,viewerPin:session?.viewerPin||"",v:3};
+                          const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+                          const url=URL.createObjectURL(blob);
+                          const a=document.createElement("a");
+                          a.href=url;a.download="CommitteePro-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+                          URL.revokeObjectURL(url);
+                          setSaveMsg("Backup saved ✓");setTimeout(()=>setSaveMsg(""),3000);
+                        }}
+                          style={{width:"100%",padding:"10px 12px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",color:"#374151",borderRadius:8,display:"flex",alignItems:"center",gap:10}}>
+                          💾 Save Backup File
+                        </button>
+                      )}
+                      <div style={{height:1,background:"#f3f4f6",margin:"4px 0"}}/>
+                      <button onMouseDown={(e)=>{e.preventDefault();e.stopPropagation();setShowMenu(false);onLock();}}
+                        style={{width:"100%",padding:"10px 12px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",color:"#6366f1",borderRadius:8,display:"flex",alignItems:"center",gap:10,fontWeight:600}}>
+                        🔒 Lock App
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style={{maxWidth:640,margin:"0 auto",padding:"16px 16px",position:"relative",zIndex:1}}>
+        {isMember?(
+          <MemV member={members.find(m=>m.id===selfMemberId)} stats={mStats(selfMemberId)} rawRows={mStats(selfMemberId).rows} cMap={cMap} mMap={mMap} openPay={()=>{}} isOwner={false} renM={()=>{}} openPin={()=>{}} isAdmin={false}/>
+        ):(<>
+        {view.screen==="dashboard"&&<Dash displayName={displayName} oStats={oStats} committees={committees} members={members} cStats={cStats} mStats={mStats} setView={setView} showAddC={showAddC} setShowAddC={setShowAddC} newCName={newCName} setNewCName={setNewCName} addC={addC} delC={id=>openPin({delC:id})} renC={renC} setCM={setCM} setCLD={setCLD} openPin={openPin} isAdmin={isAdmin} onLock={onLock} bioAvail={bioAvail} onRegisterFP={onRegisterFP} hasFP={hasFP}/>}
+        {view.screen==="committee"&&<CommV committee={cMap[view.id]} stats={cStats(view.id)} mMap={mMap} allMO={allMO} showAddE={showAddE} setShowAddE={setShowAddE} eMid={eMid} setEMid={setEMid} eNName={eNName} setENName={setENName} eAmt={eAmt} setEAmt={setEAmt} eLabel={eLabel} setELabel={setELabel} addEntry={()=>requirePin("Add Member","Enter PIN to add member to this committee",()=>addEntry(view.id))} delE={delE} openPay={e=>requirePin("Add Payment","Enter PIN to collect payment from "+mMap[e.memberId]?.name,()=>{setPayT(e);setPayAmt("");})} renC={renC} setCM={setCM} setCLD={setCLD} openMly={()=>requirePin("Monthly Amount","Enter PIN to add monthly amount to all members",()=>{setMlyId(view.id);setMlyAmt("");})} openPin={openPin} renM={(id,n)=>requirePin("Rename Member","Enter PIN to rename this member",()=>renM(id,n))} isAdmin={isAdmin} openAuction={()=>setAuctionCommId(view.id)}/>}
+        {view.screen==="member"&&<MemV member={view.id==="owner"?{id:"owner",name:displayName,isOwner:true}:members.find(m=>m.id===view.id)} stats={view.id==="owner"?oStats:mStats(view.id)} rawRows={view.id==="owner"?entries:mStats(view.id).rows} cMap={cMap} mMap={mMap} openPay={e=>requirePin("Add Payment","Enter PIN to collect payment",()=>{setPayT(e);setPayAmt("");})} isOwner={view.id==="owner"} renM={(id,n)=>requirePin("Rename Member","Enter PIN to rename member",()=>renM(id,n))} openPin={openPin} isAdmin={isAdmin} genMemberCode={genMemberCode} clearMemberCode={clearMemberCode}/>}
+        </>)}
+      </div>
+
+      {payT&&<Modal title="Collect Payment" onClose={()=>setPayT(null)}>
+        <p style={{fontSize:13,color:"#4b5563",marginBottom:4}}>Member: <b>{mMap[payT.memberId]?.name}</b>{payT.label?" ("+payT.label+")":""}</p>
+        <p style={{fontSize:13,color:"#4b5563",marginBottom:2}}>Committee Amount: <b className="fn">₹{fmt(payT.amount)}</b></p>
+        <p style={{fontSize:13,color:payT.received>=payT.amount?"#16a34a":"#ef4444",marginBottom:4}}>
+          {payT.received>=payT.amount
+            ? "Advance: ₹"+fmt(payT.received-payT.amount)+" (overpaid)"
+            : "Pending: ₹"+fmt(payT.amount-payT.received)}
+        </p>
+        <p style={{fontSize:11,color:"#9ca3af",marginBottom:10}}>Advance payment allowed ✓ — extra amount will show as advance</p>
+        <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Amount received</label>
+        <input className="inp fn" autoFocus value={payAmt} onChange={e=>setPayAmt(e.target.value)} type="number" placeholder="₹0" style={{marginBottom:12}}/>
+        <button className="btn-p" onClick={confirmPay}>Confirm Payment</button>
+      </Modal>}
+      {mlyId&&<Modal title="Add Monthly Amount" onClose={()=>setMlyId(null)}><p style={{fontSize:13,color:"#4b5563",marginBottom:12}}>Adds to <b style={{color:"#6366f1"}}>all {cStats(mlyId).rows.length} members</b>.</p><label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Amount per member (₹)</label><input className="inp fn" autoFocus value={mlyAmt} onChange={e=>setMlyAmt(e.target.value)} type="number" placeholder="₹0" style={{marginBottom:4}}/><p style={{fontSize:11,color:"#9ca3af",marginBottom:12}}>+₹{fmt(parseFloat(mlyAmt)||0)} to each</p><button className="btn-p" onClick={confirmMly}>Add to All</button></Modal>}
+      {pinM&&<Modal title={pinM?.delC?"Delete Committee — PIN Required":"PIN Required"} onClose={()=>setPinM(null)}><p style={{fontSize:13,color:"#4b5563",marginBottom:12}}>{pinM?.delC?"Enter PIN to permanently delete.":"Enter PIN to reset amount to ₹0."}</p><label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>PIN</label><input className="pin-inp" autoFocus value={pinI} onChange={e=>{setPinI(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setPinE("");}} onKeyDown={e=>{if(e.key==="Enter")confirmClear();}} type="password" inputMode="numeric" placeholder="••••" style={{marginBottom:6}}/>{pinE&&<p style={{fontSize:12,color:"#ef4444",marginBottom:8}}>{pinE}</p>}<div style={{height:8}}/><button className="btn-r" onClick={confirmClear}>{pinM?.delC?"Delete":"Reset to ₹0"}</button></Modal>}
+      {showP&&<Modal title="Profile & Settings" onClose={()=>{setShowP(false);setPm("");setOp("");setNp1("");setNp2("");}}>
+        <div style={{marginBottom:12}}><label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Your Name</label><div style={{display:"flex",gap:8}}><input className="inp" value={displayName} readOnly style={{background:"#f9fafb",flex:1}}/><button onClick={()=>{setShowP(false);setNEdit(displayName);setEditN(true);}} style={{background:"#eef2ff",border:"1px solid #c7d2fe",color:"#6366f1",borderRadius:10,padding:"0 12px",fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>{IC.pencil} Edit</button></div></div>
+        <div style={{background:"#eef2ff",border:"1px solid #c7d2fe",borderRadius:12,padding:12,marginBottom:12}}>
+          <p style={{fontSize:12,fontWeight:600,color:"#4338ca",marginBottom:8,display:"flex",alignItems:"center",gap:4}}>{IC.download} Export Report</p>
+          <button onClick={()=>{exportData();setShowP(false);}} style={{width:"100%",background:"#6366f1",color:"white",border:"none",borderRadius:10,padding:"8px 0",fontSize:13,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>{IC.download} Download Report</button>
+        </div>
+        <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:12,padding:12,marginBottom:12}}>
+          <p style={{fontSize:12,fontWeight:600,color:"#92400e",marginBottom:4}}>👁 Viewer PIN</p>
+          <p style={{fontSize:11,color:"#b45309",marginBottom:8}}>Share this PIN with others — they can view but not edit.</p>
+          <div style={{background:"white",border:"1px solid #fde68a",borderRadius:10,padding:"8px 12px",fontSize:16,fontWeight:700,letterSpacing:8,color:"#92400e",textAlign:"center"}}>{session?.viewerPin||<span style={{fontSize:12,fontStyle:"italic",letterSpacing:0,fontWeight:400,color:"#9ca3af"}}>Not set — enter during setup</span>}</div>
+        </div>
+        <div style={{background:"#f9fafb",border:"1px solid #f3f4f6",borderRadius:12,padding:12}}>
+          <p style={{fontSize:12,fontWeight:600,color:"#374151",marginBottom:10}}>🔐 Change Admin PIN</p>
+          {[["Current PIN",op,setOp],["New PIN",np1,setNp1],["Confirm New PIN",np2,setNp2]].map(([lbl,v,set])=>(
+            <div key={lbl} style={{marginBottom:8}}><label style={{display:"block",fontSize:11,fontWeight:600,color:"#6b7280",marginBottom:3}}>{lbl}</label><input className="pin-inp" value={v} onChange={e=>{set(e.target.value.replace(/[^0-9]/g,"").slice(0,6));setPm("");}} type="password" inputMode="numeric" placeholder="••••" style={{fontSize:14}}/></div>
+          ))}
+          {pm&&<p style={{fontSize:12,color:pm.includes("✓")?"#16a34a":"#ef4444",marginBottom:8}}>{pm}</p>}
+          <button onClick={()=>{if(op!==currentPin){setPm("Current PIN wrong.");return;}if(np1.length<4){setPm("Min 4 digits.");return;}if(np1!==np2){setPm("Don't match.");return;}setCurrentPin(np1);setOp("");setNp1("");setNp2("");setPm("PIN changed ✓");}} style={{width:"100%",background:"#1f2937",color:"white",border:"none",borderRadius:10,padding:"8px 0",fontSize:13,fontWeight:600,cursor:"pointer",marginTop:4}}>Update PIN</button>
+        </div>
+      </Modal>}
+
+      {auctionCommId&&<AuctionAdmin committee={cMap[auctionCommId]}
+        memberList={[...new Set(cStats(auctionCommId).rows.map(r=>r.memberId))].map(mid=>mMap[mid]).filter(Boolean)}
+        auctionId={cMap[auctionCommId]?.auctionId||null}
+        onSetAuctionId={aid=>setCAuction(auctionCommId,aid)}
+        onClose={()=>setAuctionCommId(null)}/>}
+
+      {/* Action PIN Modal */}
+      {actionPin.open&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:"flex-end",justifyContent:"center",padding:16,zIndex:60}}>
+        <div style={{background:"white",borderRadius:20,padding:20,width:"100%",maxWidth:400,border:"2px solid #c7d2fe"}}>
+          <div style={{textAlign:"center",marginBottom:16}}>
+            <div style={{fontSize:36,marginBottom:6}}>🔐</div>
+            <p style={{fontWeight:700,fontSize:16,color:"#111827"}}>{actionPin.title}</p>
+            <p style={{fontSize:12,color:"#6b7280",marginTop:4}}>{actionPin.desc}</p>
+          </div>
+          <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:6}}>Admin PIN daalo</label>
+          <input className="pin-inp" autoFocus value={actionPin.pin}
+            onChange={e=>setActionPin(p=>({...p,pin:e.target.value.replace(/[^0-9]/g,"").slice(0,6),err:""}))}
+            onKeyDown={e=>{if(e.key==="Enter")confirmActionPin();}}
+            type="password" inputMode="numeric" placeholder="••••"
+            style={{marginBottom:6,fontSize:20,letterSpacing:12}}/>
+          {actionPin.err&&<p style={{fontSize:12,color:"#ef4444",marginBottom:8,textAlign:"center"}}>{actionPin.err}</p>}
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:12}}>
+            <button onClick={()=>setActionPin({open:false,pin:"",err:"",callback:null,title:"",desc:""})}
+              style={{background:"#f3f4f6",border:"none",borderRadius:10,padding:"11px 0",fontSize:13,fontWeight:600,color:"#6b7280",cursor:"pointer"}}>
+              Cancel
+            </button>
+            <button onClick={confirmActionPin}
+              style={{background:"#6366f1",border:"none",borderRadius:10,padding:"11px 0",fontSize:13,fontWeight:600,color:"white",cursor:"pointer"}}>
+              Confirm ✓
+            </button>
+          </div>
+        </div>
+      </div>}
+
+    </div>
+  );
+}
+
+// ── Note Field (editable by anyone — viewer note) ──
+function NoteField({entry,onSave,isAdmin}){
+  const[editing,setEditing]=useState(false);
+  const[val,setVal]=useState(entry.note||"");
+  if(!isAdmin){
+    // Viewer: only show note if exists, no edit
+    if(!entry.note) return null;
+    return <div style={{marginTop:6,padding:"4px 8px",borderRadius:8,background:"#f0fdf4",border:"1px solid #bbf7d0"}}>
+      <span style={{fontSize:10,color:"#16a34a"}}>📝 {entry.note}</span>
+    </div>;
+  }
+  if(editing) return(
+    <div style={{display:"flex",gap:6,alignItems:"center",marginTop:6}} onClick={e=>e.stopPropagation()}>
+      <input value={val} autoFocus onChange={e=>setVal(e.target.value)}
+        onKeyDown={e=>{if(e.key==="Enter"){onSave(val);setEditing(false);}if(e.key==="Escape")setEditing(false);}}
+        placeholder="Add note / remark…"
+        style={{flex:1,border:"1px solid #c7d2fe",borderRadius:8,padding:"4px 8px",fontSize:12,color:"#374151",outline:"none",background:"#fafafa"}}/>
+      <button onClick={()=>{onSave(val);setEditing(false);}} style={{background:"#6366f1",border:"none",borderRadius:6,padding:"4px 8px",color:"white",fontSize:11,cursor:"pointer",fontWeight:600}}>Save</button>
+      <button onClick={()=>setEditing(false)} style={{background:"none",border:"none",color:"#9ca3af",cursor:"pointer",fontSize:16}}>✕</button>
+    </div>
+  );
+  return(
+    <div onClick={e=>{e.stopPropagation();setEditing(true);setVal(entry.note||"");}}
+      style={{marginTop:6,padding:"4px 8px",borderRadius:8,background:entry.note?"#f0fdf4":"#f9fafb",border:"1px dashed "+(entry.note?"#86efac":"#e5e7eb"),cursor:"pointer",display:"flex",alignItems:"center",gap:6}}>
+      <span style={{fontSize:10,color:entry.note?"#16a34a":"#9ca3af"}}>📝 {entry.note||"Tap to add note…"}</span>
+      {isAdmin&&<span style={{fontSize:9,color:"#c4b5fd",marginLeft:"auto"}}>edit</span>}
+    </div>
+  );
+}
+
+// ── Dashboard ──
+function Dash({displayName,oStats,committees,members,cStats,mStats,setView,showAddC,setShowAddC,newCName,setNewCName,addC,delC,renC,setCM,setCLD,openPin,isAdmin,onLock,bioAvail,onRegisterFP,hasFP}){
+  const[editId,setEditId]=useState(null);const[editName,setEditName]=useState("");
+  return <div>
+    {/* My Account */}
+    <div onClick={()=>setView({screen:"member",id:"owner"})} style={{background:"linear-gradient(135deg,#6366f1,#818cf8)",borderRadius:20,padding:20,marginBottom:20,cursor:"pointer",boxShadow:"0 4px 20px rgba(99,102,241,.3)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+        <div style={{width:44,height:44,borderRadius:"50%",background:"rgba(255,255,255,.2)",display:"flex",alignItems:"center",justifyContent:"center"}}>{IC.crown}</div>
+        <div style={{flex:1}}><p style={{fontWeight:700,color:"white",fontSize:15}}>{displayName}</p><p style={{fontSize:11,color:"rgba(255,255,255,.7)"}}>My Account · Collector</p></div>
+        <span style={{color:"rgba(255,255,255,.7)"}}>{IC.chevron}</span>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:12}}>
+        {[["Balance",oStats.totalAmount],["Pending",oStats.pending],["Received",oStats.received]].map(([l,v])=>(<div key={l} style={{background:"rgba(255,255,255,.15)",borderRadius:12,padding:10}}><p style={{fontSize:10,color:"rgba(255,255,255,.7)",textTransform:"uppercase",letterSpacing:".05em",marginBottom:4}}>{l}</p><p style={{fontWeight:700,color:"white",fontSize:15}} className="fn">₹{fmt(v)}</p></div>))}
+      </div>
+      <PBar pct={oStats.totalAmount?(oStats.received/oStats.totalAmount)*100:0}/>
+      <p style={{fontSize:10,color:"rgba(255,255,255,.6)",marginTop:6}}>All collections auto-reflected here</p>
+    </div>
+    {/* Quick lock button - visible on dashboard */}
+    {isAdmin&&<div style={{display:"flex",gap:8,marginBottom:16}}>
+      <button onClick={onLock} style={{flex:1,background:"white",border:"2px solid #c7d2fe",borderRadius:12,padding:"10px 0",fontSize:13,fontWeight:700,color:"#6366f1",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+        🔒 Lock App
+      </button>
+      {bioAvail&&!hasFP&&<button onClick={onRegisterFP} style={{flex:1,background:"#f0fdf4",border:"2px solid #86efac",borderRadius:12,padding:"10px 0",fontSize:13,fontWeight:700,color:"#16a34a",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+        {IC.fingerprint} Register Fingerprint
+      </button>}
+      {bioAvail&&hasFP&&<button onClick={onLock} style={{flex:1,background:"#f0fdf4",border:"2px solid #86efac",borderRadius:12,padding:"10px 0",fontSize:13,fontWeight:700,color:"#16a34a",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+        {IC.fingerprint} Fingerprint Active ✓
+      </button>}
+    </div>}
+
+    {/* Committees */}
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+      <h2 style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".15em",color:"#9ca3af"}}>Committees ({committees.length})</h2>
+      {isAdmin&&<button onClick={()=>setShowAddC(true)} style={{background:"none",border:"none",color:"#6366f1",fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>{IC.plus} Add</button>}
+    </div>
+    {showAddC&&<div className="card" style={{padding:12,marginBottom:10,display:"flex",gap:8}}>
+      <input className="inp" autoFocus value={newCName} onChange={e=>setNewCName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addC();}} placeholder="Committee name"/>
+      <button onClick={addC} style={{background:"#6366f1",color:"white",border:"none",borderRadius:10,padding:"0 14px",fontSize:13,fontWeight:600,cursor:"pointer"}}>Add</button>
+      <button onClick={()=>setShowAddC(false)} style={{background:"none",border:"none",cursor:"pointer",color:"#9ca3af"}}>{IC.x}</button>
+    </div>}
+    <div style={{display:"flex",flexDirection:"column",gap:10,marginBottom:24}}>
+      {committees.map(c=>{const s=cStats(c.id);const pct=s.totalAmount?(s.received/s.totalAmount)*100:0;return(
+        <div key={c.id} onClick={()=>setView({screen:"committee",id:c.id})} className="card" style={{padding:14,cursor:"pointer"}}>
+          <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:6}}>
+            <div style={{flex:1,marginRight:8}}>
+              {editId===c.id?(
+                <div style={{display:"flex",gap:6,alignItems:"center"}} onClick={e=>e.stopPropagation()}>
+                  <input className="inp" autoFocus value={editName} onChange={e=>setEditName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){renC(c.id,editName);setEditId(null);}if(e.key==="Escape")setEditId(null);}} style={{padding:"4px 8px",fontSize:13}}/>
+                  <button onClick={()=>{renC(c.id,editName);setEditId(null);}} style={{background:"none",border:"none",color:"#6366f1",cursor:"pointer"}}>{IC.check}</button>
+                </div>
+              ):(
+                <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:6}}>
+                  <span style={{fontWeight:600,fontSize:14,color:"#111827"}}>{c.name}</span>
+                  {c.month&&<span className="pill" style={{background:"#eef2ff",color:"#6366f1"}}>{c.month}</span>}
+                  {c.lastDate&&<span className="pill" style={{background:"#fef2f2",color:"#ef4444"}}>Due: {c.lastDate}</span>}
+                  {c.startDate&&<span className="pill" style={{background:"#f3f4f6",color:"#6b7280"}}>{c.startDate}</span>}
+                  {isAdmin&&<button onClick={e=>{e.stopPropagation();setEditId(c.id);setEditName(c.name);}} style={{background:"none",border:"none",cursor:"pointer",color:"#a5b4fc"}}>{IC.pencil}</button>}
+                </div>
+              )}
+              <p style={{fontSize:11,color:"#9ca3af",marginTop:2}} className="fn">{s.rows.length} members · ₹{fmt(s.received)} / ₹{fmt(s.totalAmount)}</p>
+            </div>
+            <div style={{display:"flex",alignItems:"center",gap:6}} onClick={e=>e.stopPropagation()}>
+              {isAdmin&&<select value={c.month||""} onChange={e=>setCM(c.id,e.target.value)} onClick={e=>e.stopPropagation()} style={{fontSize:10,border:"1px solid #e5e7eb",borderRadius:99,padding:"3px 8px",color:"#6b7280",background:"white"}}>
+                <option value="">+ Month</option>{MONTHS.map(m=><option key={m} value={m}>{m}</option>)}
+              </select>}
+              {isAdmin&&<button onClick={e=>{e.stopPropagation();openPin({commId:c.id});}} style={{fontSize:10,padding:"3px 8px",borderRadius:8,color:"#ef4444",border:"1px solid #fecaca",background:"#fef2f2",cursor:"pointer",display:"flex",alignItems:"center",gap:3}}>{IC.reset}Clear</button>}
+              {isAdmin&&<button onClick={e=>{e.stopPropagation();delC(c.id);}} style={{background:"none",border:"none",cursor:"pointer",color:"#d1d5db"}}>{IC.trash}</button>}
+              <span style={{color:"#d1d5db"}}>{IC.chevron}</span>
+            </div>
+          </div>
+          <PBar pct={pct}/>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:6}}>
+            <span style={{fontSize:10,color:"#ef4444",fontWeight:500}}>Pending: ₹{fmt(s.pending)}</span>
+            <span style={{fontSize:10,color:"#9ca3af"}}>{pct.toFixed(0)}%</span>
+          </div>
+        </div>
+      );})}
+    </div>
+
+    {/* Members */}
+    <h2 style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".15em",color:"#9ca3af",marginBottom:10}}>Members A–Z ({members.length})</h2>
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {[...members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>{const s=mStats(m.id);const pct=s.totalAmount?(s.received/s.totalAmount)*100:0;return(
+        <div key={m.id} onClick={()=>setView({screen:"member",id:m.id})} className="card" style={{padding:12,display:"flex",alignItems:"center",gap:10,cursor:"pointer"}}>
+          <div style={{width:36,height:36,borderRadius:"50%",background:"#eef2ff",border:"1px solid #c7d2fe",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{IC.user}</div>
+          <div style={{flex:1,minWidth:0}}>
+            <p style={{fontWeight:600,fontSize:14,color:"#111827"}}>{m.name}</p>
+            <p style={{fontSize:11,color:"#9ca3af"}} className="fn">{s.rows.length} entries · ₹{fmt(s.received)} / ₹{fmt(s.totalAmount)}</p>
+            <PBar pct={pct}/>
+          </div>
+          <span style={{color:"#d1d5db",flexShrink:0}}>{IC.chevron}</span>
+        </div>
+      );})}
+    </div>
+  </div>;
+}
+
+// ── Committee View ──
+function CommV({committee,stats,mMap,allMO,showAddE,setShowAddE,eMid,setEMid,eNName,setENName,eAmt,setEAmt,eLabel,setELabel,addEntry,delE,openPay,renC,setCM,setCLD,openMly,openPin,renM,isAdmin,openAuction}){
+  const[ed,setEd]=useState(false);const[en,setEn]=useState("");
+  if(!committee)return null;
+  const pct=stats.totalAmount?(stats.received/stats.totalAmount)*100:0;
+  const sorted=[...stats.rows].sort((a,b)=>(mMap[a.memberId]?.name||"").localeCompare(mMap[b.memberId]?.name||""));
+  return <div>
+    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+      {ed?(<div style={{display:"flex",gap:6,flex:1}}><input className="inp" autoFocus value={en} onChange={e=>setEn(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){renC(committee.id,en);setEd(false);}if(e.key==="Escape")setEd(false);}} style={{fontSize:18,fontWeight:700}}/><button onClick={()=>{renC(committee.id,en);setEd(false);}} style={{background:"none",border:"none",color:"#6366f1",cursor:"pointer"}}>{IC.check}</button><button onClick={()=>setEd(false)} style={{background:"none",border:"none",color:"#9ca3af",cursor:"pointer"}}>{IC.x}</button></div>
+      ):(<><h1 style={{fontSize:22,fontWeight:700,color:"#111827"}}>{committee.name}</h1>{isAdmin&&<button onClick={()=>{setEd(true);setEn(committee.name);}} style={{background:"none",border:"none",cursor:"pointer",color:"#a5b4fc"}}>{IC.pencil}</button>}</>)}
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:16}}>
+      {committee.startDate&&<span className="pill" style={{background:"#f3f4f6",color:"#6b7280"}}>{committee.startDate}</span>}
+      {committee.month&&!isAdmin&&<span className="pill" style={{background:"#eef2ff",color:"#6366f1"}}>{committee.month}</span>}
+      {isAdmin&&<select value={committee.month||""} onChange={e=>setCM(committee.id,e.target.value)} style={{fontSize:10,border:"1px solid #e5e7eb",borderRadius:99,padding:"3px 8px",color:"#6b7280",background:"white"}}>
+        <option value="">+ Month</option>{MONTHS.map(m=><option key={m} value={m}>{m}</option>)}
+      </select>}
+      {committee.lastDate&&!isAdmin&&<span className="pill" style={{background:"#fef2f2",color:"#ef4444"}}>Due: {committee.lastDate}</span>}
+      {isAdmin&&<div style={{display:"flex",alignItems:"center",gap:4}}><span style={{fontSize:10,color:"#ef4444",fontWeight:500}}>Due:</span><input value={committee.lastDate||""} onChange={e=>setCLD(committee.id,e.target.value)} placeholder="15/07" style={{fontSize:10,border:"1px solid #e5e7eb",borderRadius:99,padding:"3px 8px",color:"#ef4444",background:"white",width:60}}/></div>}
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:10}}>
+      <SCard label="Balance" value={stats.totalAmount} icon={IC.wallet} color="indigo"/>
+      <SCard label="Pending" value={stats.pending} icon={IC.clock} color="red"/>
+      <SCard label="Received" value={stats.received} icon={IC.checkCircle} color="green"/>
+    </div>
+    <PBar pct={pct}/><p style={{fontSize:11,color:"#9ca3af",marginTop:4,marginBottom:16}}>{stats.rows.length} members · {pct.toFixed(0)}%</p>
+    {isAdmin&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
+      <button onClick={()=>setShowAddE(true)} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 0",borderRadius:12,border:"2px dashed #c7d2fe",color:"#6366f1",fontSize:13,fontWeight:600,background:"none",cursor:"pointer"}}>{IC.plus} Add Member</button>
+      <button onClick={openMly} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,padding:"10px 0",borderRadius:12,border:"2px dashed #bbf7d0",color:"#16a34a",fontSize:13,fontWeight:600,background:"none",cursor:"pointer"}}>{IC.plus} Monthly</button>
+    </div>}
+    {isAdmin&&<button onClick={openAuction} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"11px 0",borderRadius:12,border:"none",background:"linear-gradient(135deg,#f59e0b,#d97706)",color:"white",fontSize:13,fontWeight:700,cursor:"pointer",marginBottom:12,boxShadow:"0 4px 14px rgba(217,119,6,.3)"}}>🔨 {committee.auctionId?"Auction Chal Raha Hai — Dekho":"Auction Shuru Karo"}</button>}
+    {showAddE&&<div className="card" style={{padding:14,marginBottom:12}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><b style={{fontSize:14}}>Add Member</b><button onClick={()=>setShowAddE(false)} style={{background:"none",border:"none",cursor:"pointer",color:"#9ca3af"}}>{IC.x}</button></div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        <select className="inp" value={eMid} onChange={e=>setEMid(e.target.value)}><option value="">Select member…</option>{allMO.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        {eMid==="__new__"&&<input className="inp" value={eNName} onChange={e=>setENName(e.target.value)} placeholder="New member name"/>}
+        <input className="inp fn" value={eAmt} onChange={e=>setEAmt(e.target.value)} type="number" placeholder="Amount (₹)"/>
+        <input className="inp" value={eLabel} onChange={e=>setELabel(e.target.value)} placeholder='Label: "1st", "2nd"…'/>
+        <button className="btn-p" onClick={addEntry}>Add to Committee</button>
+      </div>
+    </div>}
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {sorted.length===0&&<p style={{textAlign:"center",padding:"24px 0",color:"#9ca3af",fontSize:13}}>No members yet.</p>}
+      {sorted.map((e,i)=>{const m=mMap[e.memberId];const pending=e.amount-e.received;const p=e.amount?(e.received/e.amount)*100:0;return(
+        <div key={e.id} className="card" style={{padding:14}}>
+          <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:4}}>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              <div style={{width:26,height:26,borderRadius:"50%",background:"#eef2ff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,color:"#6366f1",fontWeight:700,flexShrink:0}}>{i+1}</div>
+              <div>
+                <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                  <InR member={m} onRename={n=>renM(m?.id,n)} isAdmin={isAdmin}/>
+                  {e.label&&<span className="pill" style={{background:"#eef2ff",color:"#6366f1"}}>{e.label}</span>}
+                  {m?.isOwner&&<span style={{color:"#6366f1"}}>{IC.badge}</span>}
+                </div>
+                <p style={{fontSize:11,color:"#9ca3af"}} className="fn">₹{fmt(e.received)} / ₹{fmt(e.amount)}</p>
+              </div>
+            </div>
+            {isAdmin&&<div style={{display:"flex",alignItems:"center",gap:6}}>
+              <button onClick={()=>openPay(e)} disabled={pending<=0} style={{fontSize:11,padding:"4px 10px",borderRadius:8,background:"#eef2ff",color:"#6366f1",border:"1px solid #c7d2fe",cursor:pending<=0?"default":"pointer",opacity:pending<=0?.4:1,fontWeight:500}}>{pending<=0?"Paid ✓":"Collect"}</button>
+              <button onClick={()=>openPin({entryId:e.id})} style={{fontSize:11,padding:"4px 8px",borderRadius:8,background:"#fef2f2",color:"#ef4444",border:"1px solid #fecaca",cursor:"pointer",fontWeight:500}}>Clear</button>
+              <button onClick={()=>delE(e.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#d1d5db"}}>{IC.trash}</button>
+            </div>}
+          </div>
+          <PBar pct={p}/>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+            {e.received>e.amount
+              ? <span style={{fontSize:10,color:"#16a34a",fontWeight:600}}>✓ Paid + Advance: ₹{fmt(e.received-e.amount)}</span>
+              : <span style={{fontSize:10,color:"#ef4444",fontWeight:500}}>Pending: ₹{fmt(pending)}</span>
+            }
+            <span style={{fontSize:10,color:"#9ca3af"}}>{p.toFixed(0)}%</span>
+          </div>
+          <NoteField entry={e} onSave={note=>setEntries(p=>p.map(x=>x.id===e.id?{...x,note}:x))} isAdmin={isAdmin}/>
+        </div>
+      );})}
+    </div>
+  </div>;
+}
+
+// ── Member View ──
+function MemV({member,stats,rawRows,cMap,mMap,openPay,isOwner,renM,openPin,isAdmin,genMemberCode,clearMemberCode}){
+  const[ed,setEd]=useState(false);const[en,setEn]=useState("");
+  if(!member)return null;const pct=stats.totalAmount?(stats.received/stats.totalAmount)*100:0;
+  return <div>
+    <div className="card" style={{padding:20,marginBottom:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:12}}>
+        <div style={{width:48,height:48,borderRadius:14,background:isOwner?"#6366f1":"#eef2ff",border:isOwner?"none":"1px solid #c7d2fe",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{isOwner?<svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" style={{width:22,height:22}}><path d="M2 20h20M5 20L3 8l4.5 4L12 4l4.5 8L21 8l-2 12"/></svg>:<span style={{color:"#6366f1"}}>{IC.user}</span>}</div>
+        <div style={{flex:1,minWidth:0}}>
+          {ed&&!isOwner?(<div style={{display:"flex",gap:6,alignItems:"center"}}><input className="inp" autoFocus value={en} onChange={e=>setEn(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){renM(member.id,en);setEd(false);}if(e.key==="Escape")setEd(false);}} style={{fontSize:16,fontWeight:700}}/><button onClick={()=>{renM(member.id,en);setEd(false);}} style={{background:"none",border:"none",color:"#6366f1",cursor:"pointer"}}>{IC.check}</button><button onClick={()=>setEd(false)} style={{background:"none",border:"none",color:"#9ca3af",cursor:"pointer"}}>{IC.x}</button></div>
+          ):(<div style={{display:"flex",alignItems:"center",gap:8}}><h1 style={{fontSize:20,fontWeight:700,color:"#111827"}}>{member.name}</h1>{isOwner&&<span style={{color:"#6366f1"}}>{IC.badge}</span>}{!isOwner&&isAdmin&&<button onClick={()=>{setEn(member.name);setEd(true);}} style={{background:"none",border:"none",cursor:"pointer",color:"#a5b4fc"}}>{IC.pencil}</button>}</div>)}
+          <p style={{fontSize:11,color:"#9ca3af"}}>{isOwner?"Collector":"Member"}</p>
+        </div>
+        {!isOwner&&isAdmin&&<button onClick={()=>openPin({memberId:member.id})} style={{fontSize:11,padding:"6px 10px",borderRadius:10,background:"#fef2f2",color:"#ef4444",border:"1px solid #fecaca",cursor:"pointer",fontWeight:500,display:"flex",alignItems:"center",gap:4}}>{IC.reset}Clear All</button>}
+      </div>
+    </div>
+    {!isOwner&&isAdmin&&(
+      <div className="card" style={{padding:16,marginBottom:16,background:"#f0fdf4",border:"1px solid #bbf7d0"}}>
+        <p style={{fontSize:12,fontWeight:600,color:"#16a34a",marginBottom:4}}>🔑 {member.name}'s Access Code</p>
+        <p style={{fontSize:11,color:"#4b7c62",marginBottom:10}}>Isse share karo taaki {member.name} sirf apna data dekh sake — baaki members ka data nahi. Letters + numbers ka mix hai, isliye guess karna mushkil hai.</p>
+        {member.code?(
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{flex:1,background:"white",border:"1px solid #86efac",borderRadius:10,padding:"8px 6px",fontSize:17,fontWeight:700,letterSpacing:4,color:"#16a34a",textAlign:"center",fontFamily:"monospace"}}>{member.code}</div>
+            <button onClick={()=>genMemberCode(member.id)} style={{fontSize:11,padding:"8px 10px",borderRadius:10,background:"white",color:"#16a34a",border:"1px solid #86efac",cursor:"pointer",fontWeight:600}}>Regenerate</button>
+            <button onClick={()=>clearMemberCode(member.id)} style={{fontSize:11,padding:"8px 10px",borderRadius:10,background:"white",color:"#ef4444",border:"1px solid #fecaca",cursor:"pointer",fontWeight:600}}>Remove</button>
+          </div>
+        ):(
+          <button onClick={()=>genMemberCode(member.id)} style={{width:"100%",background:"#16a34a",color:"white",border:"none",borderRadius:10,padding:"10px 0",fontSize:13,fontWeight:600,cursor:"pointer"}}>+ Generate Access Code</button>
+        )}
+      </div>
+    )}
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:10}}>
+      <SCard label="Balance" value={stats.totalAmount} icon={IC.wallet} color="indigo"/>
+      <SCard label="Pending" value={stats.pending} icon={IC.clock} color="red"/>
+      <SCard label="Received" value={stats.received} icon={IC.checkCircle} color="green"/>
+    </div>
+    <PBar pct={pct}/><p style={{fontSize:11,color:"#9ca3af",marginTop:4,marginBottom:16}}>{pct.toFixed(0)}%</p>
+    <h2 style={{fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:".15em",color:"#9ca3af",marginBottom:10}}>{isOwner?"All Entries":"Committee Breakdown"}</h2>
+    <div style={{display:"flex",flexDirection:"column",gap:8}}>
+      {rawRows.map(e=>{const cm=cMap[e.committeeId];const mm=isOwner?mMap[e.memberId]:null;const pending=e.amount-e.received;const p=e.amount?(e.received/e.amount)*100:0;return(
+        <div key={e.id} className="card" style={{padding:14}}>
+          <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:4}}>
+            <div>
+              <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+                <span style={{fontWeight:600,fontSize:14,color:"#111827"}}>{isOwner?(mm?.name||"?"):(cm?.name||"?")}</span>
+                {isOwner&&cm&&<span className="pill" style={{background:"#f3f4f6",color:"#6b7280"}}>{cm.name}</span>}
+                {e.label&&<span className="pill" style={{background:"#eef2ff",color:"#6366f1"}}>{e.label}</span>}
+                {cm?.month&&!isOwner&&<span className="pill" style={{background:"#eef2ff",color:"#6366f1"}}>{cm.month}</span>}
+              </div>
+              <p style={{fontSize:11,color:"#9ca3af"}} className="fn">₹{fmt(e.received)} / ₹{fmt(e.amount)}</p>
+            </div>
+            {!isOwner&&isAdmin&&<div style={{display:"flex",gap:6}}>
+              <button onClick={()=>openPay(e)} disabled={pending<=0} style={{fontSize:11,padding:"4px 10px",borderRadius:8,background:"#eef2ff",color:"#6366f1",border:"1px solid #c7d2fe",cursor:pending<=0?"default":"pointer",opacity:pending<=0?.4:1,fontWeight:500}}>{pending<=0?"Paid ✓":"Collect"}</button>
+              <button onClick={()=>openPin({entryId:e.id})} style={{fontSize:11,padding:"4px 8px",borderRadius:8,background:"#fef2f2",color:"#ef4444",border:"1px solid #fecaca",cursor:"pointer",fontWeight:500}}>Clear</button>
+            </div>}
+          </div>
+          <PBar pct={p}/><div style={{display:"flex",justifyContent:"space-between",marginTop:4}}><span style={{fontSize:10,color:"#ef4444",fontWeight:500}}>Pending: ₹{fmt(pending)}</span><span style={{fontSize:10,color:"#9ca3af"}}>{p.toFixed(0)}%</span></div>
+        </div>
+      );})}
+      {rawRows.length===0&&<p style={{textAlign:"center",padding:"24px 0",color:"#9ca3af",fontSize:13}}>No entries.</p>}
+    </div>
+  </div>;
+}
+
+// ── Auction Admin Panel ──
+function AuctionAdmin({committee,memberList,auctionId,onSetAuctionId,onClose}){
+  const[auction,setAuction]=useState(null);
+  const[bids,setBids]=useState([]);
+  const[loading,setLoading]=useState(!!auctionId);
+  const[round,setRound]=useState(committee?.month||"");
+  const[baseAmount,setBaseAmount]=useState("");
+  const[selected,setSelected]=useState(()=>new Set(memberList.map(m=>m.id)));
+  const[creating,setCreating]=useState(false);
+  const[copied,setCopied]=useState(false);
+  const[err,setErr]=useState("");
+
+  useEffect(()=>{
+    if(!auctionId||!db){setAuction(null);setBids([]);setLoading(false);return;}
+    setLoading(true);
+    const unsub1=db.collection("auctions").doc(auctionId).onSnapshot(snap=>{
+      setAuction(snap.exists?{id:snap.id,...snap.data()}:null);
+      setLoading(false);
+    },e=>{console.error(e);setErr("Load nahi ho paya. Internet check karo.");setLoading(false);});
+    const unsub2=db.collection("auctions").doc(auctionId).collection("bids").orderBy("amount","desc").onSnapshot(snap=>{
+      setBids(snap.docs.map(d=>({id:d.id,...d.data()})));
+    },e=>console.error(e));
+    return()=>{unsub1();unsub2();};
+  },[auctionId]);
+
+  function toggleMember(id){setSelected(p=>{const n=new Set(p);n.has(id)?n.delete(id):n.add(id);return n;});}
+
+  async function startAuction(){
+    if(!db){setErr("Firebase connect nahi hua.");return;}
+    if(selected.size<2){setErr("Kam se kam 2 members select karo.");return;}
+    setCreating(true);setErr("");
+    try{
+      const memberSnap=memberList.filter(m=>selected.has(m.id)).map(m=>({id:m.id,name:m.name,code:genMemberAuctionCode()}));
+      const docRef=await db.collection("auctions").add({
+        committeeId:committee.id,committeeName:committee.name,round:round.trim()||committee.month||"",
+        baseAmount:parseFloat(baseAmount)||0,status:"open",
+        members:memberSnap,
+        winnerId:null,winnerName:null,winningAmount:null,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp(),closedAt:null
+      });
+      onSetAuctionId(docRef.id);
+    }catch(e){console.error(e);setErr("Auction start nahi hua. Dobara try karo.");}
+    setCreating(false);
+  }
+
+  async function closeAuction(){
+    if(!auction||!db)return;
+    const top=bids[0];
+    try{
+      await db.collection("auctions").doc(auctionId).update({
+        status:"closed",closedAt:firebase.firestore.FieldValue.serverTimestamp(),
+        winnerId:top?top.id:null,winnerName:top?top.name:null,winningAmount:top?top.amount:null
+      });
+    }catch(e){console.error(e);setErr("Close nahi hua. Dobara try karo.");}
+  }
+
+  function startNew(){onSetAuctionId(null);}
+
+  const link=auctionId?(window.location.origin+window.location.pathname+"?auction="+auctionId):"";
+  function copyLink(){
+    if(!link)return;
+    navigator.clipboard?.writeText(link).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);}).catch(()=>{});
+  }
+
+  return <Modal title="🔨 Committee Auction" onClose={onClose}>
+    {!db&&<p style={{fontSize:12,color:"#ef4444",marginBottom:10}}>Firebase connect nahi hai — internet check karo ya app reload karo.</p>}
+    {err&&<p style={{fontSize:12,color:"#ef4444",marginBottom:10}}>{err}</p>}
+    {!auctionId&&(
+      <div>
+        <p style={{fontSize:12,color:"#6b7280",marginBottom:12}}>Members apne-apne phone se live bid dal sakenge. Sabse zyada bid wala jeetega.</p>
+        <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Round / Month label</label>
+        <input className="inp" value={round} onChange={e=>setRound(e.target.value)} placeholder="e.g. July 2026" style={{marginBottom:10}}/>
+        <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Base Pot Amount (₹) — optional</label>
+        <input className="inp fn" type="number" value={baseAmount} onChange={e=>setBaseAmount(e.target.value)} placeholder="₹0" style={{marginBottom:14}}/>
+        <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:8}}>Eligible Members ({selected.size}/{memberList.length})</label>
+        <div style={{maxHeight:200,overflowY:"auto",border:"1px solid #f3f4f6",borderRadius:12,padding:8,marginBottom:14}}>
+          {memberList.map(m=>(
+            <label key={m.id} style={{display:"flex",alignItems:"center",gap:8,padding:"6px 4px",cursor:"pointer"}}>
+              <input type="checkbox" checked={selected.has(m.id)} onChange={()=>toggleMember(m.id)}/>
+              <span style={{fontSize:13,color:"#111827"}}>{m.name}</span>
+            </label>
+          ))}
+          {memberList.length===0&&<p style={{fontSize:12,color:"#9ca3af",textAlign:"center",padding:8}}>Is committee mein koi member nahi hai.</p>}
+        </div>
+        <button className="btn-p" onClick={startAuction} disabled={creating}>{creating?"Shuru ho raha hai…":"🔨 Auction Shuru Karo"}</button>
+      </div>
+    )}
+    {auctionId&&loading&&<p style={{textAlign:"center",padding:20,color:"#9ca3af",fontSize:13}}>Load ho raha hai…</p>}
+    {auctionId&&!loading&&auction&&(
+      <div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <span className="pill" style={{background:auction.status==="open"?"#f0fdf4":"#f3f4f6",color:auction.status==="open"?"#16a34a":"#6b7280"}}>{auction.status==="open"?"🟢 Live":"⚫ Closed"}</span>
+          <span style={{fontSize:11,color:"#9ca3af"}}>{auction.round}</span>
+        </div>
+        <div style={{background:"#eef2ff",border:"1px solid #c7d2fe",borderRadius:12,padding:12,marginBottom:12}}>
+          <p style={{fontSize:11,color:"#4338ca",marginBottom:6}}>Ye link members ko WhatsApp pe bhejo:</p>
+          <div style={{display:"flex",gap:6}}>
+            <input className="inp" value={link} readOnly style={{fontSize:11,flex:1}}/>
+            <button onClick={copyLink} style={{background:"#6366f1",color:"white",border:"none",borderRadius:10,padding:"0 14px",fontSize:12,fontWeight:600,cursor:"pointer"}}>{copied?"✓":"Copy"}</button>
+          </div>
+        </div>
+        <p style={{fontSize:12,fontWeight:600,color:"#374151",marginBottom:6}}>Member Codes (inhe alag alag share karo):</p>
+        <div style={{maxHeight:140,overflowY:"auto",border:"1px solid #f3f4f6",borderRadius:12,padding:8,marginBottom:14}}>
+          {(auction.members||[]).map(m=>(
+            <div key={m.id} style={{display:"flex",justifyContent:"space-between",padding:"5px 4px",fontSize:12}}>
+              <span style={{color:"#111827"}}>{m.name}</span>
+              <span className="fn" style={{color:"#6366f1",fontWeight:700,letterSpacing:2}}>{m.code}</span>
+            </div>
+          ))}
+        </div>
+        <p style={{fontSize:12,fontWeight:600,color:"#374151",marginBottom:6}}>Live Bids ({bids.length})</p>
+        <div style={{maxHeight:220,overflowY:"auto",display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
+          {bids.length===0&&<p style={{fontSize:12,color:"#9ca3af",textAlign:"center",padding:12}}>Abhi tak koi bid nahi aayi.</p>}
+          {bids.map((b,i)=>(
+            <div key={b.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 10px",borderRadius:10,background:i===0?"#fffbeb":"#f9fafb",border:"1px solid "+(i===0?"#fde68a":"#f3f4f6")}}>
+              <span style={{fontSize:13,fontWeight:600,color:"#111827"}}>{i===0?"🏆 ":""}{b.name}</span>
+              <span className="fn" style={{fontSize:13,fontWeight:700,color:"#111827"}}>₹{fmt(b.amount)}</span>
+            </div>
+          ))}
+        </div>
+        {auction.status==="open"?(
+          <button onClick={closeAuction} style={{width:"100%",background:"#ef4444",color:"white",border:"none",borderRadius:12,padding:"11px 0",fontSize:13,fontWeight:700,cursor:"pointer",marginBottom:8}}>🔒 Auction Band Karo & Winner Declare Karo</button>
+        ):(
+          <div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:12,padding:12,marginBottom:8,textAlign:"center"}}>
+            <p style={{fontSize:12,color:"#16a34a",marginBottom:4}}>🏆 Winner</p>
+            <p style={{fontSize:16,fontWeight:700,color:"#111827"}}>{auction.winnerName||"—"}</p>
+            <p style={{fontSize:14,color:"#16a34a"}} className="fn">₹{fmt(auction.winningAmount||0)}</p>
+          </div>
+        )}
+        <button onClick={startNew} style={{width:"100%",background:"#f3f4f6",color:"#6b7280",border:"none",borderRadius:12,padding:"10px 0",fontSize:12,fontWeight:600,cursor:"pointer"}}>+ Naya Auction Shuru Karo</button>
+      </div>
+    )}
+  </Modal>;
+}
+
+// ── Auction Room (public — members bid from their own phone) ──
+function AuctionRoom({auctionId}){
+  const[auction,setAuction]=useState(null);
+  const[bids,setBids]=useState([]);
+  const[loading,setLoading]=useState(true);
+  const[err,setErr]=useState("");
+  const[nameSel,setNameSel]=useState("");
+  const[codeIn,setCodeIn]=useState("");
+  const[meId,setMeId]=useState(null);
+  const[meName,setMeName]=useState("");
+  const[verifyErr,setVerifyErr]=useState("");
+  const[myBid,setMyBid]=useState("");
+  const[submitting,setSubmitting]=useState(false);
+  const[bidMsg,setBidMsg]=useState("");
+
+  useEffect(()=>{
+    if(!db){setErr("App connect nahi ho paya. Internet check karo.");setLoading(false);return;}
+    const unsub1=db.collection("auctions").doc(auctionId).onSnapshot(snap=>{
+      if(!snap.exists){setErr("Ye auction nahi mila. Link check karo.");setLoading(false);return;}
+      setAuction({id:snap.id,...snap.data()});setLoading(false);
+    },e=>{console.error(e);setErr("Load nahi ho paya.");setLoading(false);});
+    const unsub2=db.collection("auctions").doc(auctionId).collection("bids").orderBy("amount","desc").onSnapshot(snap=>{
+      setBids(snap.docs.map(d=>({id:d.id,...d.data()})));
+    },e=>console.error(e));
+    return()=>{unsub1();unsub2();};
+  },[auctionId]);
+
+  function verify(){
+    const m=(auction?.members||[]).find(x=>x.name===nameSel);
+    if(!m){setVerifyErr("Apna naam select karo.");return;}
+    if((codeIn||"").toUpperCase()!==m.code){setVerifyErr("Code galat hai.");return;}
+    setMeId(m.id);setMeName(m.name);setVerifyErr("");
+    const mine=bids.find(b=>b.id===m.id);
+    if(mine)setMyBid(String(mine.amount));
+  }
+
+  async function submitBid(){
+    const amt=parseFloat(myBid);
+    if(!amt||amt<=0){setBidMsg("Sahi amount daalo.");return;}
+    setSubmitting(true);setBidMsg("");
+    try{
+      await db.collection("auctions").doc(auctionId).collection("bids").doc(meId).set({
+        name:meName,amount:amt,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+      setBidMsg("Bid submit ho gayi ✓");
+      setTimeout(()=>setBidMsg(""),2500);
+    }catch(e){console.error(e);setBidMsg("Bid submit nahi hui. Dobara try karo.");}
+    setSubmitting(false);
+  }
+
+  if(loading)return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF2FF"}}><p style={{color:"#6366f1",fontSize:14}}>Load ho raha hai…</p></div>;
+  if(err)return <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#EEF2FF",padding:20}}><p style={{color:"#ef4444",fontSize:14,textAlign:"center"}}>{err}</p></div>;
+
+  const isOpen=auction?.status==="open";
+
+  return <div style={{minHeight:"100vh",background:"#EEF2FF",padding:16}}>
+    <div style={{maxWidth:420,margin:"0 auto"}}>
+      <div style={{textAlign:"center",marginBottom:16}}>
+        <div style={{width:56,height:56,background:"linear-gradient(135deg,#f59e0b,#d97706)",borderRadius:16,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 10px",fontSize:26,boxShadow:"0 6px 20px rgba(217,119,6,.35)"}}>🔨</div>
+        <h1 style={{fontSize:19,fontWeight:700,color:"#111827"}}>{auction.committeeName}</h1>
+        <p style={{fontSize:12,color:"#6366f1",fontWeight:600}}>{auction.round}</p>
+        <span className="pill" style={{background:isOpen?"#f0fdf4":"#f3f4f6",color:isOpen?"#16a34a":"#6b7280",marginTop:6,display:"inline-block"}}>{isOpen?"🟢 Bidding Live":"⚫ Auction Band Ho Chuki Hai"}</span>
+      </div>
+
+      {auction.baseAmount>0&&<div className="card" style={{padding:14,marginBottom:14,textAlign:"center"}}>
+        <p style={{fontSize:11,color:"#9ca3af"}}>Base Pot Amount</p>
+        <p style={{fontSize:22,fontWeight:700,color:"#111827"}} className="fn">₹{fmt(auction.baseAmount)}</p>
+      </div>}
+
+      {!meId?(
+        <div className="card" style={{padding:16,marginBottom:16}}>
+          <p style={{fontSize:13,fontWeight:600,color:"#374151",marginBottom:10}}>Apna naam select karo</p>
+          <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:12,maxHeight:220,overflowY:"auto"}}>
+            {(auction.members||[]).map(m=>(
+              <button key={m.id} onClick={()=>{setNameSel(m.name);setVerifyErr("");}} style={{textAlign:"left",padding:"10px 12px",borderRadius:10,border:"1px solid "+(nameSel===m.name?"#6366f1":"#e5e7eb"),background:nameSel===m.name?"#eef2ff":"white",fontSize:13,fontWeight:600,color:"#111827",cursor:"pointer"}}>{m.name}</button>
+            ))}
+          </div>
+          {nameSel&&<div>
+            <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Aapka Access Code</label>
+            <input className="pin-inp" value={codeIn} onChange={e=>{setCodeIn(e.target.value.toUpperCase().slice(0,5));setVerifyErr("");}} onKeyDown={e=>{if(e.key==="Enter")verify();}} placeholder="•••••" style={{marginBottom:8,fontSize:16}}/>
+            {verifyErr&&<p style={{fontSize:12,color:"#ef4444",marginBottom:8}}>{verifyErr}</p>}
+            <button className="btn-p" onClick={verify}>Join Karo</button>
+          </div>}
+        </div>
+      ):(
+        <div className="card" style={{padding:16,marginBottom:16}}>
+          <p style={{fontSize:12,color:"#9ca3af",marginBottom:8}}>Welcome, <b style={{color:"#6366f1"}}>{meName}</b></p>
+          {isOpen?(<>
+            <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:4}}>Aapki Bid (₹)</label>
+            <input className="inp fn" type="number" value={myBid} onChange={e=>setMyBid(e.target.value)} placeholder="Amount daalo" style={{marginBottom:8,fontSize:18,fontWeight:700}}/>
+            {bidMsg&&<p style={{fontSize:12,color:bidMsg.includes("✓")?"#16a34a":"#ef4444",marginBottom:8}}>{bidMsg}</p>}
+            <button className="btn-p" onClick={submitBid} disabled={submitting}>{submitting?"Submit ho raha hai…":"Bid Submit Karo"}</button>
+          </>):(
+            <div style={{textAlign:"center",padding:8}}>
+              <p style={{fontSize:12,color:"#6b7280"}}>Auction band ho chuki hai. Ab bid nahi kar sakte.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p style={{fontSize:12,fontWeight:700,color:"#374151",marginBottom:8,textTransform:"uppercase",letterSpacing:".08em"}}>Live Leaderboard</p>
+      <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:24}}>
+        {bids.length===0&&<p style={{fontSize:12,color:"#9ca3af",textAlign:"center",padding:16}}>Abhi tak koi bid nahi aayi.</p>}
+        {bids.map((b,i)=>(
+          <div key={b.id} className="card" style={{padding:"10px 14px",display:"flex",justifyContent:"space-between",alignItems:"center",border:b.id===meId?"2px solid #6366f1":undefined}}>
+            <span style={{fontSize:13,fontWeight:600,color:"#111827"}}>{i===0?"🏆 ":(i+1)+". "}{b.name}{b.id===meId?" (Aap)":""}</span>
+            <span className="fn" style={{fontSize:14,fontWeight:700,color:i===0?"#d97706":"#111827"}}>₹{fmt(b.amount)}</span>
+          </div>
+        ))}
+      </div>
+
+      {!isOpen&&auction.winnerName&&<div style={{background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:16,padding:16,textAlign:"center",marginBottom:20}}>
+        <p style={{fontSize:12,color:"#16a34a",marginBottom:4}}>🏆 Auction Winner</p>
+        <p style={{fontSize:18,fontWeight:700,color:"#111827"}}>{auction.winnerName}</p>
+        <p style={{fontSize:16,color:"#16a34a"}} className="fn">₹{fmt(auction.winningAmount||0)}</p>
+      </div>}
+    </div>
+  </div>;
+}
+
+// ── ROOT ROUTING ──
+function Root(){
+  const auctionId=new URLSearchParams(window.location.search).get("auction");
+  if(auctionId) return <AuctionRoom auctionId={auctionId}/>;
+  return <App/>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<Root/>);
+</script>
+</body>
+</html>
